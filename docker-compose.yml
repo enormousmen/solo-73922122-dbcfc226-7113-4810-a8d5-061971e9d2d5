@@ -1,0 +1,14 @@
+services:
+  tile-index:
+    build: .
+    image: edge-tile-index:latest
+    ports:
+      - "8000:8000"
+    environment:
+      TILE_INDEX_DATA_DIR: /data
+    volumes:
+      - tile-data:/data
+    restart: unless-stopped
+
+volumes:
+  tile-data:
