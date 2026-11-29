@@ -23,6 +23,7 @@ from .store import (
     Merge,
     NotFoundError,
     Segment,
+    SegmentReadError,
     TileStore,
     ValidationError,
 )
@@ -35,7 +36,7 @@ def _segment_info(s: Segment) -> SegmentInfo:
         id=s.id,
         file=s.file,
         kind=s.kind,
-        records=len(s.records),
+        records=s.records,
         puts=s.puts,
         dels=s.dels,
         merged_from=s.merged_from,
@@ -85,6 +86,11 @@ def create_app(data_dir: str | Path) -> FastAPI:
     @app.exception_handler(ValidationError)
     async def _invalid(_: Request, exc: ValidationError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(SegmentReadError)
+    async def _segment_read_failed(_: Request, exc: SegmentReadError) -> JSONResponse:
+        # A disk read failure is a server error, never a missing tile.
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
 
     @app.get("/health")
     def health() -> dict:
